@@ -28,7 +28,28 @@ Enable the Drive API in the operator's own Google Cloud project. Use OrgSDK's cu
 
 Existing Sheets or Tasks consent does not prove Drive read scope was granted. Add Drive consent explicitly; never assume the shared provider key extends an old token's scopes. Review the consent screen before authorizing.
 
-Configure `{ "permittedRootIds": "folder_id_one,folder_id_two", "sharedDriveId": "optional_drive_id" }`. At least 1 and at most 20 concrete permitted folder IDs are required. The `root` alias is rejected. Every direct file read walks parent metadata to a permitted folder, with cycle checks and a maximum of 32 levels; unreadable/missing ancestry fails closed. Parent metadata outside permitted roots may be fetched only to establish ancestry and is never returned. Roots must be folders. When `sharedDriveId` is set, both metadata ancestry and listing records must match it, and the list query uses `corpora=drive` with that drive ID. Files moved between verification and content fetch remain subject to a small provider race; use dedicated access boundaries for sensitive isolation.
+Enter the IDs of the folders OrgSDK may read, separated by commas. Include the shared drive ID only when reading a shared drive.
+
+```json
+{
+	"permittedRootIds": "folder,folder_id_two",
+	"sharedDriveId": "optional_drive_id"
+}
+```
+
+At least 1 and at most 20 concrete permitted folder IDs are required. The `root` alias is rejected. Every direct file read walks parent metadata to a permitted folder, with cycle checks and a maximum of 32 levels; unreadable/missing ancestry fails closed. Parent metadata outside permitted roots may be fetched only to establish ancestry and is never returned. Roots must be folders. When `sharedDriveId` is set, both metadata ancestry and listing records must match it, and the list query uses `corpora=drive` with that drive ID. Files moved between verification and content fetch remain subject to a small provider race; use dedicated access boundaries for sensitive isolation.
+
+## Try it in your project
+
+To see up to five files in an allowed folder, run this code in an OrgSDK action after setup.
+
+```ts
+// Replace the folder ID with one you allowed in setup.
+return await googleDrive.listFiles({
+  folderId: "folder",
+  pageSize: 5,
+});
+```
 
 ## Tools
 
@@ -53,6 +74,23 @@ Every request uses a fixed HTTPS API origin, manual redirects (all 3xx fail), a 
 
 ## Local validation and release
 
-Use Bun 1.4 and Node.js 22.22.0 or newer. `bun install --frozen-lockfile`, then `bun run check`, `bun run typecheck`, `bun run test`, `bun run validate`, `bun run package`, and `bun run version-guard`. `dist/` is the authoring CLI's deterministic source package. The active local platform's `package-plugin` command creates the separately executable ESM archive in `release/`; the legacy source archive alone is not executable by the current runtime. The release includes this repository's Apache-2.0 LICENSE. No publication, remote push or live customer test is part of local verification.
+Use Bun 1.4 and Node.js 22.22.0 or newer. Run these commands from this plugin’s checkout.
+
+```sh
+# Install the versions this plugin was tested with.
+bun install --frozen-lockfile
+
+# Check the code and run the tests.
+bun run check
+bun run typecheck
+bun run test
+
+# Check and build the plugin package.
+bun run validate
+bun run package
+bun run version-guard
+```
+
+`dist/` is the authoring CLI's deterministic source package. The active local platform's `package-plugin` command creates the separately executable ESM archive in `release/`; the legacy source archive alone is not executable by the current runtime. The release includes this repository's Apache-2.0 LICENSE. No publication, remote push or live customer test is part of local verification.
 
 Tests use injected fetch fixtures only. They cover credential enforcement, GET-only transport, redirects, generic errors, response-size limits, stream cancellation, provider boundaries, pagination and handler evidence. Live provider behavior and OAuth consent still require an operator-controlled integration test with an explicitly selected account.
